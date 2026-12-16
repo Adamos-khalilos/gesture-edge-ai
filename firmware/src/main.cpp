@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <gesture-recognition_inferencing.h>
 #include "test_vectors.h"
+#include "gesture_logic.h"
 
 #define LED_PIN 2
 
@@ -35,7 +36,7 @@ void setup() {
 
 void loop() {
   for (const TestCase &tc : cases) {
-    if (tc.len != EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE) {
+    if (!gl_window_size_ok(tc.len, EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE)) {
       Serial.printf("[%s] wrong size: %d (expected %d)\n",
                     tc.name, (int)tc.len, EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE);
       continue;
@@ -53,17 +54,20 @@ void loop() {
       continue;
     }
 
-    size_t best = 0;
-    for (size_t i = 1; i < EI_CLASSIFIER_LABEL_COUNT; i++) {
-      if (result.classification[i].value > result.classification[best].value) best = i;
+    float scores[EI_CLASSIFIER_LABEL_COUNT];
+    for (size_t i = 0; i < EI_CLASSIFIER_LABEL_COUNT; i++) {
+      scores[i] = result.classification[i].value;
     }
+    int best = gl_argmax(scores, EI_CLASSIFIER_LABEL_COUNT);
+    if (best < 0) continue;
     const char *label = result.classification[best].label;
 
-    Serial.printf("Input: %-7s -> Predicted: %-7s (%.2f) | DSP %d ms, NN %d ms (simulated)\n",
-                  tc.name, label, result.classification[best].value,
-                  (int)result.timing.dsp, (int)result.timing.classification);
+    char line[128];
+    gl_format_result(line, sizeof(line), tc.name, label, scores[best],
+                     (int)result.timing.dsp, (int)result.timing.classification);
+    Serial.println(line);
 
-    digitalWrite(LED_PIN, strcmp(label, "idle") != 0);  // LED on for any gesture
+    digitalWrite(LED_PIN, gl_is_gesture(label));  // LED on for any gesture
     delay(1500);
   }
   Serial.println("---");
