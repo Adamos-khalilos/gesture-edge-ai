@@ -37,3 +37,6 @@ In the Wokwi run, the logged timings were DSP about 28 ms and NN about 4 ms. The
 1. Install VS Code with the PlatformIO and Wokwi extensions.
 2. Open the `firmware` folder, build, then run `Wokwi: Start Simulator`.
 3. To regenerate the test windows from Edge Impulse raw features, put them in `firmware/vectors/*.txt` and run `python make_vectors.py`.
+## Screenshots
+![Confusion matrix on the test set (int8)](images/confusion_matrix_test_int8.png)
+![Wokwi serial output](images/wokwi_serial_output.png)
